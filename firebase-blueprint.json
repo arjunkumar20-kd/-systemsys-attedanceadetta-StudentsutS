@@ -1,0 +1,84 @@
+{
+  "entities": {
+    "School": {
+      "title": "School",
+      "description": "Represents an educational institution registered on the platform.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the school" },
+        "address": { "type": "string", "description": "Physical address" },
+        "contactEmail": { "type": "string", "format": "email" },
+        "status": { "type": "string", "enum": ["active", "inactive"], "description": "Operational status" },
+        "subscriptionId": { "type": "string", "description": "Reference to current subscription" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "contactEmail", "status"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Represents any user in the system with specific roles.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["super-admin", "school-admin", "teacher", "student", "parent"] },
+        "schoolId": { "type": "string", "description": "School the user belongs to (null for super-admin)" },
+        "classId": { "type": "string", "description": "Primary class for student/teacher" },
+        "parentId": { "type": "string", "description": "Reference to parent (for students)" },
+        "childrenIds": { "type": "array", "items": { "type": "string" }, "description": "References to students (for parents)" },
+        "faceData": { "type": "string", "description": "Encoded face recognition data" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "role"]
+    },
+    "Class": {
+      "title": "Class",
+      "description": "A specific class/section within a school.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "e.g., Grade 10-A" },
+        "schoolId": { "type": "string" },
+        "teacherId": { "type": "string", "description": "Assigned class teacher" },
+        "studentIds": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "schoolId"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "A single attendance record for a student.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "classId": { "type": "string" },
+        "schoolId": { "type": "string" },
+        "teacherId": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "status": { "type": "string", "enum": ["present", "absent", "late"] },
+        "method": { "type": "string", "enum": ["manual", "qr", "face", "nfc"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "classId", "schoolId", "date", "status"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "SaaS subscription details for a school.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "plan": { "type": "string", "enum": ["basic", "pro", "enterprise"] },
+        "startDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["active", "expired", "trial"] }
+      },
+      "required": ["schoolId", "plan", "status"]
+    }
+  },
+  "firestore": {
+    "schools": { "schema": "School", "description": "Registered schools" },
+    "users": { "schema": "User", "description": "System users" },
+    "classes": { "schema": "Class", "description": "School classes" },
+    "attendance": { "schema": "Attendance", "description": "Attendance records" },
+    "subscriptions": { "schema": "Subscription", "description": "Billing details" }
+  }
+}

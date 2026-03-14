@@ -1,0 +1,104 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: schools
+    // Fields: name, address, contactEmail, status, subscriptionId, createdAt
+    //
+    // Collection: users
+    // Fields: name, email, role, schoolId, classId, parentId, childrenIds, faceData, createdAt
+    //
+    // Collection: classes
+    // Fields: name, schoolId, teacherId, studentIds, createdAt
+    //
+    // Collection: attendance
+    // Fields: studentId, classId, schoolId, teacherId, date, status, method, timestamp
+    //
+    // Collection: subscriptions
+    // Fields: schoolId, plan, startDate, endDate, status
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        (getUserData().role == 'super-admin' || 
+         (request.auth.token.email == "arjunk840095@gmail.com" && request.auth.token.email_verified == true));
+    }
+    
+    function isSchoolAdmin(schoolId) {
+      return isAuthenticated() && getUserData().role == 'school-admin' && getUserData().schoolId == schoolId;
+    }
+    
+    function isTeacher(schoolId) {
+      return isAuthenticated() && getUserData().role == 'teacher' && getUserData().schoolId == schoolId;
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin() || getUserData().schoolId == resource.data.schoolId);
+      allow create: if isAuthenticated() && (isAdmin() || (isSchoolAdmin(request.resource.data.schoolId) && request.resource.data.role != 'super-admin'));
+      allow update: if isAuthenticated() && (isAdmin() || (isSchoolAdmin(resource.data.schoolId) && request.resource.data.role == resource.data.role));
+      allow delete: if isAdmin();
+    }
+
+    match /schools/{schoolId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /classes/{classId} {
+      allow read: if isAuthenticated() && (isAdmin() || getUserData().schoolId == resource.data.schoolId);
+      allow write: if isAuthenticated() && (isAdmin() || isSchoolAdmin(request.resource.data.schoolId));
+    }
+
+    match /attendance/{attendanceId} {
+      allow read: if isAuthenticated() && (
+        isAdmin() || 
+        getUserData().schoolId == resource.data.schoolId || 
+        isOwner(resource.data.studentId) ||
+        (getUserData().role == 'parent' && resource.data.studentId in getUserData().childrenIds)
+      );
+      allow create: if isAuthenticated() && (
+        isAdmin() || 
+        isTeacher(request.resource.data.schoolId) || 
+        isSchoolAdmin(request.resource.data.schoolId)
+      );
+      allow update, delete: if isAuthenticated() && (
+        isAdmin() || 
+        isSchoolAdmin(resource.data.schoolId)
+      );
+    }
+
+    match /subscriptions/{subId} {
+      allow read: if isAuthenticated() && (isAdmin() || isSchoolAdmin(resource.data.schoolId));
+      allow write: if isAdmin();
+    }
+  }
+}

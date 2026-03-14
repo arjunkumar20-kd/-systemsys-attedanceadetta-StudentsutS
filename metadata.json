@@ -1,0 +1,5 @@
+{
+  "name": "Smart Attendance SaaS",
+  "description": "A multi-tenant Smart Attendance platform for schools, colleges, and coaching institutes with real-time tracking, QR codes, and AI face recognition.",
+  "requestFramePermissions": ["camera"]
+}
